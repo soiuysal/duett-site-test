@@ -33,6 +33,7 @@
     history.replaceState(null, '', url);
     try { localStorage.setItem('duett-lang', lang); } catch {}
     if (active) show(active, false);
+    refreshChain();
   }
   doc.addEventListener('click', e => {
     const a = e.target.closest('[data-lang]');
@@ -138,7 +139,19 @@
   /* ---------- Sectors × services: tabs light up the chain ---------- */
   const tabs = [...doc.querySelectorAll('.cap-tabs [role="tab"]')];
   const chain = [...doc.querySelectorAll('.chain li')];
+  const chainH = doc.getElementById('chain-h');
+  for (const li of chain) li.append(Object.assign(doc.createElement('span'), { className: 'vh' }));
+  let picked = null;
+  /* The list heading names the chosen sector; highlighted items also say so to screen readers. */
+  function refreshChain() {
+    if (!picked || !chainH) return;
+    let name = picked.textContent.trim();
+    if (lang === 'en') name = name.toLowerCase();
+    chainH.textContent = tr('cap.chain.for').replace('{s}', name);
+    for (const li of chain) li.querySelector('.vh').textContent = li.classList.contains('on') ? ` (${tr('cap.chain.on')})` : '';
+  }
   function pick(tab, focus) {
+    picked = tab;
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute('aria-selected', String(on));
@@ -147,6 +160,7 @@
     }
     const caps = doc.getElementById(tab.getAttribute('aria-controls')).dataset.caps.split(' ');
     for (const li of chain) li.classList.toggle('on', caps.includes(li.dataset.cap));
+    refreshChain();
     if (focus) tab.focus();
   }
   tabs.forEach((t, i) => {
